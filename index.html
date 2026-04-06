@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Notas - EPN</title>
+    <!-- Tailwind CSS desde CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React y ReactDOM desde CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <!-- Babel para traducir JSX en el navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 50%, #1e3a5f 100%);
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Componente principal de la calculadora
+        function CalculadoraEPN() {
+            // Estado para la nota del semestre
+            const [notaSemestre, setNotaSemestre] = useState('');
+            // Estado para la nota del supletorio
+            const [notaSupletorio, setNotaSupletorio] = useState('');
+            // Estado para el mensaje de resultado
+            const [resultado, setResultado] = useState(null);
+
+            // Función que valida si un valor es un número entre 0 y 40
+            const validarNota = (valor) => {
+                const nota = parseFloat(valor);
+                return !isNaN(nota) && nota >= 0 && nota <= 40;
+            };
+
+            // Función principal que evalúa la situación del estudiante
+            const evaluarNota = () => {
+                // Validamos que la nota del semestre sea correcta
+                if (!validarNota(notaSemestre)) {
+                    setResultado({
+                        tipo: 'error',
+                        mensaje: 'Por favor, ingresa una nota válida entre 0 y 40.'
+                    });
+                    return;
+                }
+
+                const nota = parseFloat(notaSemestre);
+
+                // Si la nota es 28 o más, el estudiante pasa directo
+                if (nota >= 28) {
+                    setResultado({
+                        tipo: 'exito',
+                        mensaje: '¡Felicidades! Pasas la materia directamente.',
+                        detalle: `Tu nota de ${nota}/40 es igual o mayor a 28. No necesitas examen supletorio.`
+                    });
+                    return;
+                }
+
+                // Si la nota es menor a 28, calculamos cuánto necesita en el supletorio
+                // Fórmula: Nota Necesaria = 48 - Nota del Semestre
+                // Esto viene de: (notaSemestre + notaSupletorio) / 2 >= 24
+                // Despejando: notaSupletorio >= 48 - notaSemestre
+                const notaNecesaria = 48 - nota;
+
+                // Si la nota necesaria es mayor a 40, ya no es posible pasar
+                // Esto pasa cuando la nota del semestre es menor a 8
+                if (notaNecesaria > 40) {
+                    setResultado({
+                        tipo: 'imposible',
+                        mensaje: 'Matemáticamente no es posible pasar la materia.',
+                        detalle: `Con ${nota}/40 en el semestre, necesitarías ${notaNecesaria}/40 en el supletorio para promediar 24. Como el máximo es 40, ya no puedes alcanzar el promedio mínimo.`
+                    });
+                    return;
+                }
+
+                // Si la nota necesaria es 40 o menos, mostramos cuánto necesita
+                setResultado({
+                    tipo: 'supletorio',
+                    mensaje: 'Necesitas ir a examen supletorio.',
+                    detalle: `Con ${nota}/40 en el semestre, necesitas sacar al menos ${notaNecesaria}/40 en el supletorio para promediar 24 y pasar la materia.`,
+                    notaNecesaria: notaNecesaria
+                });
+            };
+
+            // Función que evalúa el resultado del supletorio
+            const evaluarSupletorio = () => {
+                if (!validarNota(notaSemestre) || !validarNota(notaSupletorio)) {
+                    setResultado({
+                        tipo: 'error',
+                        mensaje: 'Por favor, ingresa notas válidas entre 0 y 40.'
+                    });
+                    return;
+                }
+
+                const sem = parseFloat(notaSemestre);
+                const sup = parseFloat(notaSupletorio);
+                const promedio = (sem + sup) / 2;
+
+                if (promedio >= 24) {
+                    setResultado({
+                        tipo: 'exito',
+                        mensaje: '¡Felicidades! Pasas la materia.',
+                        detalle: `Tu promedio entre semestre (${sem}/40) y supletorio (${sup}/40) es ${promedio.toFixed(2)}. Necesitabas 24 o más.`
+                    });
+                } else {
+                    setResultado({
+                        tipo: 'reprobado',
+                        mensaje: 'No alcanzaste el promedio necesario.',
+                        detalle: `Tu promedio entre semestre (${sem}/40) y supletorio (${sup}/40) es ${promedio.toFixed(2)}. Necesitabas 24 o más.`
+                    });
+                }
+            };
+
+            // Función para limpiar todo
+            const limpiar = () => {
+                setNotaSemestre('');
+                setNotaSupletorio('');
+                setResultado(null);
+            };
+
+            return (
+                <div className="flex items-center justify-center min-h-screen p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
+                        {/* Encabezado con colores de la EPN */}
+                        <div className="text-center mb-6">
+                            <div className="inline-block bg-blue-900 text-white px-4 py-1 rounded-full text-sm font-semibold mb-2">
+                                EPN
+                            </div>
+                            <h1 className="text-2xl font-bold text-gray-800">
+                                Calculadora de Notas
+                            </h1>
+                            <p className="text-gray-500 text-sm mt-1">
+                                Escuela Politécnica Nacional
+                            </p>
+                        </div>
+
+                        {/* Campo para ingresar la nota del semestre */}
+                        <div className="mb-4">
+                            <label className="block text-gray-700 font-medium mb-2">
+                                Nota del Semestre (sobre 40)
+                            </label>
+                            <input
+                                type="number"
+                                min="0"
+                                max="40"
+                                step="0.01"
+                                value={notaSemestre}
+                                onChange={(e) => setNotaSemestre(e.target.value)}
+                                placeholder="Ejemplo: 20"
+                                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none text-lg transition-colors"
+                            />
+                        </div>
+
+                        {/* Botón para evaluar la nota del semestre */}
+                        <button
+                            onClick={evaluarNota}
+                            className="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-3 rounded-xl transition-colors mb-4"
+                        >
+                            Evaluar Nota del Semestre
+                        </button>
+
+                        {/* Campo para nota del supletorio (solo aparece si es necesario) */}
+                        {resultado && resultado.tipo === 'supletorio' && (
+                            <div className="mb-4 animate-fade-in">
+                                <label className="block text-gray-700 font-medium mb-2">
+                                    Ingresa tu nota del Supletorio (sobre 40)
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max="40"
+                                    step="0.01"
+                                    value={notaSupletorio}
+                                    onChange={(e) => setNotaSupletorio(e.target.value)}
+                                    placeholder="Ejemplo: 28"
+                                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none text-lg transition-colors"
+                                />
+                                <button
+                                    onClick={evaluarSupletorio}
+                                    className="w-full bg-amber-600 hover:bg-amber-500 text-white font-semibold py-3 rounded-xl transition-colors mt-3"
+                                >
+                                    Evaluar Supletorio
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Mostrar el resultado */}
+                        {resultado && (
+                            <div className={`p-4 rounded-xl mt-4 ${
+                                resultado.tipo === 'exito' ? 'bg-green-50 border-2 border-green-200' :
+                                resultado.tipo === 'error' ? 'bg-red-50 border-2 border-red-200' :
+                                resultado.tipo === 'imposible' ? 'bg-red-50 border-2 border-red-200' :
+                                resultado.tipo === 'reprobado' ? 'bg-red-50 border-2 border-red-200' :
+                                'bg-amber-50 border-2 border-amber-200'
+                            }`}>
+                                <p className={`font-bold text-lg ${
+                                    resultado.tipo === 'exito' ? 'text-green-700' :
+                                    resultado.tipo === 'error' ? 'text-red-700' :
+                                    resultado.tipo === 'imposible' ? 'text-red-700' :
+                                    resultado.tipo === 'reprobado' ? 'text-red-700' :
+                                    'text-amber-700'
+                                }`}>
+                                    {resultado.tipo === 'exito' && '✅ '}
+                                    {resultado.tipo === 'error' && '⚠️ '}
+                                    {resultado.mensaje}
+                                </p>
+                                <p className="text-gray-600 mt-2 text-sm">
+                                    {resultado.detalle}
+                                </p>
+                                {/* Muestra la nota necesaria de forma destacada */}
+                                {resultado.notaNecesaria && (
+                                    <div className="mt-3 bg-white rounded-lg p-3 text-center">
+                                        <p className="text-gray-500 text-sm">Nota mínima que necesitas:</p>
+                                        <p className="text-3xl font-bold text-amber-600">
+                                            {resultado.notaNecesaria.toFixed(2)} / 40
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Botón para limpiar */}
+                        {resultado && (
+                            <button
+                                onClick={limpiar}
+                                className="w-full mt-4 text-gray-500 hover:text-gray-700 font-medium py-2 transition-colors"
+                            >
+                                Limpiar y empezar de nuevo
+                            </button>
+                        )}
+
+                        {/* Información de ayuda */}
+                        <div className="mt-6 pt-4 border-t border-gray-200">
+                            <p className="text-xs text-gray-400 text-center">
+                                Pasa directo con 28/40 o más. Para el supletorio, necesitas promediar 24 entre ambas notas.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Renderizamos la aplicación en el div con id "root"
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<CalculadoraEPN />);
+    </script>
+</body>
+</html>
